@@ -25,9 +25,14 @@ from ledger_loader import build_ledger_dataset, compute_customer_metrics
 BASE_DIR = Path(__file__).resolve().parent
 
 
+def _is_vercel_runtime() -> bool:
+    """True only inside a live serverless invocation, not during Vercel build."""
+    return bool(os.environ.get("VERCEL") and os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+
+
 def get_db_path() -> Path:
-    """Local dev uses data/galaxy.db; Vercel copies bundled DB to /tmp."""
-    if os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"):
+    """Local dev uses data/galaxy.db; Vercel runtime copies bundled DB to /tmp."""
+    if _is_vercel_runtime():
         tmp_db = Path("/tmp/galaxy.db")
         if not tmp_db.exists():
             bundled = BASE_DIR / "data" / "galaxy.db"

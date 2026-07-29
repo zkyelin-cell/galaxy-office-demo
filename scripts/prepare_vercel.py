@@ -12,7 +12,11 @@ sys.path.insert(0, str(BASE))
 
 
 def build_db() -> None:
-    from storage import connect, init_schema, seed_if_empty
+    from storage import connect, get_db_path, init_schema, seed_if_empty
+
+    csv_path = BASE / "工位台账_最终版.csv"
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"缺少台账 CSV: {csv_path}")
 
     conn = connect()
     try:
@@ -20,7 +24,10 @@ def build_db() -> None:
         seed_if_empty(conn)
     finally:
         conn.close()
-    db_path = BASE / "data" / "galaxy.db"
+
+    db_path = get_db_path()
+    if not db_path.is_file():
+        raise FileNotFoundError(f"数据库未生成: {db_path}")
     size_kb = db_path.stat().st_size // 1024
     print(f"Database ready: {db_path} ({size_kb} KB)")
 
