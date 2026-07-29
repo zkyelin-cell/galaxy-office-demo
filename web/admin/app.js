@@ -561,7 +561,7 @@ function handleDrillClick(e) {
 function switchTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${name}`));
-  document.getElementById("pageTitle").textContent = TAB_TITLES[name] || "运营管理台";
+  document.getElementById("pageTitle").textContent = TAB_TITLES[name] || "工位管理台";
   syncTabFiltersToHeader(name);
   updateTimeFilterUI(name);
 }
