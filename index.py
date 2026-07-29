@@ -1,4 +1,4 @@
-"""Vercel serverless entry — API only; static pages are served from public/."""
+"""Vercel entry point — handles /api/*; static pages come from public/."""
 
 from galaxy_api import GalaxyAPIHandler
 
