@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>银河大厦 · 运营管理台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.4.0/dist/css/tabler.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.34.0/dist/tabler-icons.min.css" />
+  <link rel="stylesheet" href="/admin/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="layout-fluid">
+  <div class="page">
+    <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark galaxy-sidebar">
+      <div class="container-fluid d-flex flex-column h-100">
+        <div>
+          <h1 class="navbar-brand navbar-brand-autodark mb-0">
+            <span class="brand-icon"><i class="ti ti-building-skyscraper"></i></span>
+            银河大厦
+          </h1>
+          <div class="brand-subtitle">Galaxy Tower · Ops</div>
+        </div>
+        <div class="navbar-nav pt-lg-2 flex-row flex-lg-column w-100">
+          <button class="nav-link tab active" data-tab="monitor"><i class="ti ti-chart-dots me-2"></i>实时监控</button>
+          <button class="nav-link tab" data-tab="orders"><i class="ti ti-ticket me-2"></i>扫码预约</button>
+          <button class="nav-link tab" data-tab="resources"><i class="ti ti-calendar-event me-2"></i>即将到期</button>
+          <button class="nav-link tab" data-tab="ledger"><i class="ti ti-file-invoice me-2"></i>工位台账</button>
+          <button class="nav-link tab" data-tab="ops"><i class="ti ti-dashboard me-2"></i>运营大盘</button>
+        </div>
+        <div class="mt-auto pt-3 d-none d-lg-block">
+          <a href="/book" target="_blank" class="btn btn-outline-light sidebar-cta w-100">
+            <i class="ti ti-external-link me-1"></i>C 端预约入口
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="page-wrapper">
+      <header class="page-header d-print-none">
+        <div class="container-xl">
+          <div class="row g-2 align-items-center">
+            <div class="col">
+              <div class="page-pretitle">共享办公数字化运营</div>
+              <h2 class="page-title" id="pageTitle">实时监控</h2>
+            </div>
+            <div class="col-auto ms-auto">
+              <div class="header-meta">
+                <div class="time-filter-bar" id="headerTimeFilter">
+                  <span class="time-filter-label" id="timeFilterLabel">查看日期</span>
+                  <select id="filterDatePreset" class="form-select form-select-sm">
+                    <option value="today">今天</option>
+                    <option value="yesterday">昨天</option>
+                    <option value="last7">近 7 天</option>
+                    <option value="last30">近 30 天</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                  <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="开始日期" />
+                  <span class="time-filter-sep" id="timeFilterSep">至</span>
+                  <input type="date" id="filterDateTo" class="form-control form-control-sm" title="结束日期" />
+                  <span class="time-filter-hint" id="timeFilterHint"></span>
+                </div>
+                <div class="live-clock">
+                  <span class="live-dot"></span>
+                  <span id="liveClock">--:--:--</span>
+                </div>
+                <div class="btn-list">
+                  <a href="/book" target="_blank" class="btn btn-outline-primary d-lg-none">
+                    <i class="ti ti-external-link"></i> C 端
+                  </a>
+                  <button id="refreshBtn" class="btn btn-galaxy">
+                    <i class="ti ti-refresh me-1"></i>刷新数据
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-body">
+        <div class="container-xl">
+          <section id="tab-monitor" class="panel active">
+            <div id="kpiRow" class="row row-deck row-cards mb-4"></div>
+            <div class="row row-deck row-cards mb-4">
+              <div class="col-lg-7">
+                <div class="card">
+                  <div class="card-header">
+                    <h3 class="card-title"><i class="ti ti-building me-2"></i>楼层占用实况</h3>
+                  </div>
+                  <div class="card-body">
+                    <div id="floorCards" class="floor-cards"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="card">
+                  <div class="card-header">
+                    <h3 class="card-title"><i class="ti ti-arrows-exchange me-2"></i>签到 / 签退流水</h3>
+                  </div>
+                  <div class="card-body p-0">
+                    <div id="eventFeed" class="list-group list-group-flush event-feed"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-chart-bar me-2"></i><span id="hourlyChartTitle">今日预约时段分布</span></h3>
+              </div>
+              <div class="card-body">
+                <canvas id="hourlyChart" height="90"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-orders" class="panel">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-ticket me-2"></i>扫码预约订单</h3>
+                <span id="ordersCount" class="badge bg-azure-lt"></span>
+                <div class="card-actions btn-list">
+                  <select id="filterDatePresetOrders" class="form-select form-select-sm w-auto">
+                    <option value="today">今天</option>
+                    <option value="yesterday">昨天</option>
+                    <option value="last7">近 7 天</option>
+                    <option value="last30">近 30 天</option>
+                    <option value="all">全部时间</option>
+                    <option value="custom">自定义</option>
+                  </select>
+                  <input type="date" id="filterOrderDateFrom" class="form-control form-control-sm w-auto" />
+                  <input type="date" id="filterOrderDateTo" class="form-control form-control-sm w-auto" />
+                  <select id="filterStatus" class="form-select form-select-sm w-auto">
+                    <option value="">全部状态</option>
+                    <option value="已预约">已预约</option>
+                    <option value="使用中">使用中</option>
+                    <option value="已完成">已完成</option>
+                    <option value="已取消">已取消</option>
+                  </select>
+                  <select id="filterFloor" class="form-select form-select-sm w-auto">
+                    <option value="">全部楼层</option>
+                    <option value="F17">17楼</option>
+                    <option value="F19">19楼</option>
+                    <option value="F11">11楼</option>
+                    <option value="F15">15楼</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table id="ordersTable" class="table table-vcenter card-table table-hover">
+                  <thead>
+                    <tr>
+                      <th>订单号</th><th>预约日期</th><th>用户</th><th>公司 / 主营业务</th><th>楼层</th><th>时段</th><th>时长</th><th>状态</th><th>通行码</th><th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-resources" class="panel">
+            <div class="card mb-3">
+              <div class="card-body py-3">
+                <div id="expiringSummaryRow" class="row g-3"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-calendar-event me-2"></i>即将到期客户</h3>
+                <span id="resourceSummary" class="badge bg-azure-lt"></span>
+                <div class="card-actions btn-list">
+                  <select id="resourceDays" class="form-select form-select-sm w-auto">
+                    <option value="30">30 天内</option>
+                    <option value="60">60 天内</option>
+                    <option value="90" selected>90 天内</option>
+                  </select>
+                  <select id="resourceFloor" class="form-select form-select-sm w-auto">
+                    <option value="">全部楼层</option>
+                    <option value="F11">11楼</option>
+                    <option value="F15">15楼</option>
+                    <option value="F17">17楼</option>
+                    <option value="F19">19楼</option>
+                  </select>
+                  <input id="resourceSearch" type="search" class="form-control form-control-sm w-auto" placeholder="搜索客户/公司/顾问" />
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table id="resourcesTable" class="table table-vcenter card-table table-hover">
+                  <thead>
+                    <tr>
+                      <th>紧急度</th><th>客户</th><th>公司</th><th>工位</th><th>楼层</th><th>到期日</th><th>剩余</th><th>套餐 / 顾问</th><th>跟进备注</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-ledger" class="panel">
+            <div class="card mb-3">
+              <div class="card-body py-3">
+                <div id="ledgerSummaryRow" class="row g-3"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-file-invoice me-2"></i>工位台账</h3>
+                <div class="card-actions btn-list">
+                  <input id="ledgerSearch" type="search" class="form-control form-control-sm w-auto" placeholder="搜索客户/公司/工位" />
+                  <input type="date" id="ledgerLeaseFrom" class="form-control form-control-sm w-auto" title="起租开始" />
+                  <input type="date" id="ledgerLeaseTo" class="form-control form-control-sm w-auto" title="起租结束" />
+                  <select id="ledgerFloor" class="form-select form-select-sm w-auto">
+                    <option value="">全部楼层</option>
+                    <option value="F11">11楼</option>
+                    <option value="F15">15楼</option>
+                    <option value="F17">17楼</option>
+                    <option value="F19">19楼</option>
+                  </select>
+                  <select id="ledgerStatus" class="form-select form-select-sm w-auto">
+                    <option value="">全部租约状态</option>
+                    <option value="租期中">租期中</option>
+                    <option value="未起租">未起租</option>
+                    <option value="待交付">待交付</option>
+                    <option value="已到期">已到期</option>
+                  </select>
+                  <select id="ledgerDelivery" class="form-select form-select-sm w-auto">
+                    <option value="">全部交付状态</option>
+                    <option value="已交付">已交付</option>
+                    <option value="待交付">待交付</option>
+                  </select>
+                  <span id="ledgerCount" class="badge bg-azure-lt"></span>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table id="ledgerTable" class="table table-vcenter card-table table-hover">
+                  <thead>
+                    <tr>
+                      <th>订单号</th><th>客户</th><th>公司</th><th>工位</th><th>楼层</th><th>租约状态</th><th>交付</th><th>起租</th><th>到期</th><th>套餐 / 顾问</th><th>跟进备注</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section id="tab-ops" class="panel">
+            <div class="ops-hero">
+              <div class="ops-hero-content d-flex justify-content-between align-items-start flex-wrap gap-3">
+                <div>
+                  <h3>运营大盘</h3>
+                  <div class="ops-hero-sub">全楼实时态势 · 一屏掌握运营健康度</div>
+                </div>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                  <span id="opsHealthBadge" class="ops-health-badge normal">运行正常</span>
+                  <span id="opsUpdatedAt" class="ops-updated"></span>
+                </div>
+              </div>
+            </div>
+
+            <div id="opsSummaryRow" class="row row-deck row-cards mb-4"></div>
+
+            <div class="card mb-4">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-building-community me-2"></i>全楼楼层态势</h3>
+              </div>
+              <div class="card-body">
+                <div id="opsFloorGrid" class="ops-floor-grid"></div>
+              </div>
+            </div>
+
+            <div class="card mb-4">
+              <div class="card-header">
+                <h3 class="card-title"><i class="ti ti-calendar-event me-2"></i>即将到期客户</h3>
+                <span id="opsExpiringCount" class="badge bg-azure-lt"></span>
+                <div class="card-actions">
+                  <button type="button" class="btn btn-sm btn-outline-primary" id="opsGoExpiring">查看全部</button>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-vcenter card-table table-hover mb-0">
+                  <thead>
+                    <tr>
+                      <th>紧急度</th><th>客户</th><th>公司</th><th>楼层 / 工位</th><th>到期日</th><th>剩余</th><th>套餐</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="opsExpiringBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="row row-deck row-cards mb-4">
+              <div class="col-lg-5">
+                <div class="card h-100">
+                  <div class="card-header">
+                    <h3 class="card-title"><i class="ti ti-alert-triangle me-2"></i>告警与调度</h3>
+                  </div>
+                  <div class="card-body">
+                    <div id="opsAlerts" class="mb-3"></div>
+                    <h4 class="sub-title">调度建议</h4>
+                    <div id="opsRecommendations"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-7">
+                <div class="card h-100">
+                  <div class="card-header">
+                    <h3 class="card-title"><i class="ti ti-list-check me-2"></i>当前活跃预约</h3>
+                    <span id="opsActiveCount" class="badge bg-azure-lt"></span>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-hover mb-0">
+                      <thead>
+                        <tr>
+                          <th>状态</th><th>用户</th><th>公司 / 业务</th><th>楼层</th><th>时段</th><th>时长</th><th></th>
+                        </tr>
+                      </thead>
+                      <tbody id="opsActiveOrders"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row row-deck row-cards">
+              <div class="col-lg-4">
+                <div class="card">
+                  <div class="card-header"><h3 class="card-title"><i class="ti ti-chart-pie me-2"></i>今日订单状态</h3></div>
+                  <div class="card-body"><div id="opsStatusBreakdown"></div></div>
+                </div>
+              </div>
+              <div class="col-lg-8">
+                <div class="card">
+                  <div class="card-header"><h3 class="card-title"><i class="ti ti-chart-bar me-2"></i>今日预约时段分布</h3></div>
+                  <div class="card-body"><canvas id="opsHourlyChart" height="100"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+  <div id="customerDrawer" class="customer-drawer" aria-hidden="true">
+    <div class="drawer-backdrop" data-close-drawer></div>
+    <aside class="drawer-panel" role="dialog" aria-labelledby="drawerTitle">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-pretitle">客户详情 · 服务需求下钻</div>
+          <h3 class="drawer-title" id="drawerTitle">—</h3>
+        </div>
+        <button type="button" class="btn btn-icon btn-ghost-secondary" data-close-drawer aria-label="关闭">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+      <div class="drawer-body" id="customerDrawerBody">
+        <div class="drawer-loading"><span class="spinner-border spinner-border-sm"></span> 加载中…</div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="floorCustomersModal" class="modal modal-blur fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="floorCustomersTitle">楼层签约客户</h5>
+          <div class="btn-list me-2">
+            <input id="floorCustomersSearch" type="search" class="form-control form-control-sm" placeholder="搜索客户/公司/套餐" />
+            <select id="floorCustomersStatus" class="form-select form-select-sm">
+              <option value="">全部租约</option>
+              <option value="租期中">租期中</option>
+              <option value="未起租">未起租</option>
+              <option value="待交付">待交付</option>
+              <option value="已到期">已到期</option>
+            </select>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="table-responsive">
+            <table class="table table-vcenter card-table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>客户</th><th>公司</th><th>套餐 / 顾问</th><th>工位</th><th>租约状态</th><th>跟进备注</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="floorCustomersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.4.0/dist/js/tabler.min.js"></script>
+  <script src="/admin/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>银河大厦 · 扫码预约</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/book/styles.css" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark galaxy-nav sticky-top">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/book">
+        <span class="brand-mark"><i class="bi bi-qr-code-scan"></i></span>
+        <div>
+          <div class="brand-title">银河大厦共享办公</div>
+          <div class="brand-sub">扫码预约 · 共享工位</div>
+        </div>
+      </a>
+      <div class="navbar-nav ms-auto flex-row gap-2 align-items-center">
+        <a href="/" class="nav-admin-link d-none d-md-inline"><i class="bi bi-speedometer2 me-1"></i>管理台</a>
+        <button id="navBook" class="nav-pill active"><i class="bi bi-qr-code me-1"></i>预约</button>
+        <button id="navOrders" class="nav-pill"><i class="bi bi-receipt me-1"></i>我的订单</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4" id="viewBook">
+    <div class="wizard-steps mb-4">
+      <div class="step-item active" data-step="1"><span class="step-num">1</span>扫码进入</div>
+      <div class="step-line"></div>
+      <div class="step-item" data-step="2"><span class="step-num">2</span>选时段楼层</div>
+      <div class="step-line"></div>
+      <div class="step-item" data-step="3"><span class="step-num">3</span>确认预约</div>
+    </div>
+
+    <section id="step1" class="step-panel active">
+      <div class="panel-card text-center scan-panel">
+        <div class="scan-icon-wrap mb-3">
+          <i class="bi bi-qr-code-scan"></i>
+        </div>
+        <h2 class="panel-title justify-content-center">扫码进入共享办公区</h2>
+        <p class="text-secondary mb-4">请扫描楼层入口二维码，确认到场后预约共享工位<br><span class="small">Demo：点击下方按钮模拟扫码成功</span></p>
+        <button class="btn btn-primary btn-lg w-100" id="simulateScan">
+          <i class="bi bi-camera me-1"></i> 模拟扫码成功
+        </button>
+      </div>
+    </section>
+
+    <section id="step2" class="step-panel">
+      <div class="panel-card">
+        <h2 class="panel-title"><i class="bi bi-calendar3"></i> 选择日期与时段</h2>
+        <p class="text-secondary small mb-3">09:00–21:00 开放，最小 5 分钟，按共享工位名额预约</p>
+        <div class="mb-3">
+          <label class="form-label fw-medium">预约日期</label>
+          <input type="date" id="bookDate" class="form-control form-control-lg" />
+        </div>
+        <div class="row g-3 mb-2">
+          <div class="col-md-6">
+            <label class="form-label fw-medium">开始时间</label>
+            <input type="time" id="startTime" class="form-control form-control-lg" step="300" value="14:00" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-medium">结束时间</label>
+            <input type="time" id="endTime" class="form-control form-control-lg" step="300" value="18:00" />
+          </div>
+        </div>
+        <div id="durationHint" class="duration-hint mb-3"></div>
+
+        <h3 class="h6 fw-bold mb-2"><i class="bi bi-layers"></i> 选择楼层（剩余名额）</h3>
+        <div id="floorCards" class="floor-select"></div>
+
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-outline-secondary flex-fill prev-btn" data-prev="1"><i class="bi bi-arrow-left"></i> 上一步</button>
+          <button class="btn btn-primary flex-fill next-btn" data-next="3">下一步 <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="step3" class="step-panel">
+      <div class="panel-card">
+        <h2 class="panel-title"><i class="bi bi-check2-circle"></i> 确认扫码预约</h2>
+        <div id="orderSummary" class="order-summary"></div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+            <input type="text" id="customerName" class="form-control" placeholder="请输入姓名" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">手机号 <span class="text-danger">*</span></label>
+            <input type="tel" id="customerPhone" class="form-control" placeholder="用于查询订单" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label">公司名称 <span class="text-danger">*</span></label>
+            <input type="text" id="companyName" class="form-control" placeholder="请输入公司全称" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label">主营业务 <span class="text-danger">*</span></label>
+            <textarea id="businessScope" class="form-control" rows="2" placeholder="请简要描述公司主营业务，如：跨境电商、咨询服务…" required></textarea>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" id="submitBooking">
+          <i class="bi bi-qr-code me-1"></i> 提交预约
+        </button>
+        <div id="accessCodeBox" class="access-code-box hidden"></div>
+        <button class="btn btn-outline-secondary w-100 mt-2 prev-btn" data-prev="2"><i class="bi bi-arrow-left"></i> 上一步</button>
+      </div>
+    </section>
+  </main>
+
+  <main class="container py-4 hidden" id="viewOrders">
+    <div class="panel-card">
+      <h2 class="panel-title"><i class="bi bi-receipt"></i> 我的订单</h2>
+      <div class="input-group mb-3">
+        <input type="tel" id="queryPhone" class="form-control" placeholder="输入预约手机号" />
+        <button class="btn btn-primary" id="loadMyOrders"><i class="bi bi-search"></i> 查询</button>
+      </div>
+      <div id="myOrdersList" class="orders-list"></div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/book/app.js"></script>
+</body>
+</html>
