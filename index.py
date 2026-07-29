@@ -1,19 +1,29 @@
-"""Vercel entry — Flask handles /api/*; pages are served from public/."""
+"""Vercel entry — Flask serves pages and /api/*."""
 
 from __future__ import annotations
 
 from io import BytesIO
+from pathlib import Path
 
-from flask import Flask, Request, Response, request
+from flask import Flask, Request, Response, redirect, request, send_from_directory
 
 from galaxy_api import GalaxyAPIHandler
 
 app = Flask(__name__)
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def _page_dir(name: str) -> Path:
+    """Prefer build output in public/, fall back to committed web/ sources."""
+    public_dir = BASE_DIR / "public" / name
+    if public_dir.is_dir():
+        return public_dir
+    if name == "book":
+        return BASE_DIR / "web" / "client"
+    return BASE_DIR / "web" / name
 
 
 class _HandlerBridge(GalaxyAPIHandler):
-    """Adapt Flask requests to the existing BaseHTTPRequestHandler API logic."""
-
     def __init__(self, req: Request) -> None:
         self.headers = req.headers
         self.path = req.full_path if req.query_string else req.path
@@ -54,6 +64,33 @@ def _dispatch(req: Request) -> Response:
 
     headers = {key: val for key, val in bridge.response_headers}
     return Response(bridge.wfile.getvalue(), status=bridge.response_status, headers=headers)
+
+
+@app.get("/")
+def root() -> Response:
+    return redirect("/admin/", code=302)
+
+
+@app.get("/admin")
+@app.get("/admin/")
+def admin_index() -> Response:
+    return send_from_directory(_page_dir("admin"), "index.html")
+
+
+@app.get("/admin/<path:filename>")
+def admin_files(filename: str) -> Response:
+    return send_from_directory(_page_dir("admin"), filename)
+
+
+@app.get("/book")
+@app.get("/book/")
+def book_index() -> Response:
+    return send_from_directory(_page_dir("book"), "index.html")
+
+
+@app.get("/book/<path:filename>")
+def book_files(filename: str) -> Response:
+    return send_from_directory(_page_dir("book"), filename)
 
 
 @app.route("/api", methods=["GET", "POST"])
