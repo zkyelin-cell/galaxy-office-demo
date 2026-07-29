@@ -1,0 +1,62 @@
+"""Vercel entry — Flask handles /api/*; pages are served from public/."""
+
+from __future__ import annotations
+
+from io import BytesIO
+
+from flask import Flask, Request, Response, request
+
+from galaxy_api import GalaxyAPIHandler
+
+app = Flask(__name__)
+
+
+class _HandlerBridge(GalaxyAPIHandler):
+    """Adapt Flask requests to the existing BaseHTTPRequestHandler API logic."""
+
+    def __init__(self, req: Request) -> None:
+        self.headers = req.headers
+        self.path = req.full_path if req.query_string else req.path
+        self.rfile = BytesIO(req.get_data())
+        self.wfile = BytesIO()
+        self.response_status = 200
+        self.response_headers: list[tuple[str, str]] = []
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self.response_status = code
+
+    def send_header(self, key: str, val: str) -> None:
+        self.response_headers.append((key, val))
+
+    def end_headers(self) -> None:
+        return
+
+    def send_error(self, code: int, message: str | None = None) -> None:
+        self.response_status = code
+        body = message or f"Error {code}"
+        self.wfile.write(body.encode("utf-8"))
+
+    def log_message(self, fmt: str, *args) -> None:
+        print(fmt % args)
+
+    def address_string(self) -> str:
+        return request.remote_addr or "vercel"
+
+
+def _dispatch(req: Request) -> Response:
+    bridge = _HandlerBridge(req)
+    if req.method == "GET":
+        bridge.do_GET()
+    elif req.method == "POST":
+        bridge.do_POST()
+    else:
+        return Response("Method Not Allowed", status=405)
+
+    headers = {key: val for key, val in bridge.response_headers}
+    return Response(bridge.wfile.getvalue(), status=bridge.response_status, headers=headers)
+
+
+@app.route("/api", methods=["GET", "POST"])
+@app.route("/api/<path:_subpath>", methods=["GET", "POST"])
+def api_handler(_subpath: str = "") -> Response:
+    return _dispatch(request)

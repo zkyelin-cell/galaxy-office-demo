@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "python3 scripts/prepare_vercel.py",
+  "functions": {
+    "index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{data/galaxy.db,工位台账_最终版.csv}",
+      "excludeFiles": "{public/**,web/**}"
+    }
+  }
+}

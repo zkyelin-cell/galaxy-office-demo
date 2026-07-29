@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -24,7 +26,18 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "data" / "galaxy.db"
 
 
+def _is_vercel_runtime() -> bool:
+    return bool(os.environ.get("VERCEL") and os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+
+
 def get_db_path() -> Path:
+    if _is_vercel_runtime():
+        tmp_db = Path("/tmp/galaxy.db")
+        if not tmp_db.exists():
+            bundled = BASE_DIR / "data" / "galaxy.db"
+            if bundled.exists():
+                shutil.copy2(bundled, tmp_db)
+        return tmp_db
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     return DB_PATH
 
