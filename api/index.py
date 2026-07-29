@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from galaxy_api import GalaxyAPIHandler
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-PUBLIC_DIR = BASE_DIR / "public"
+WEB_DIR = BASE_DIR / "web"
 
 
 def _serve_file(handler: GalaxyAPIHandler, path: Path) -> None:
@@ -34,21 +34,17 @@ class handler(GalaxyAPIHandler):
             super().do_GET()
             return
 
-        if not PUBLIC_DIR.is_dir():
-            self.send_error(503, "Static assets missing; run scripts/prepare_vercel.py")
-            return
-
         if path in {"/", "/admin", "/admin/"}:
-            _serve_file(self, PUBLIC_DIR / "admin" / "index.html")
+            _serve_file(self, WEB_DIR / "admin" / "index.html")
             return
         if path in {"/book", "/book/"}:
-            _serve_file(self, PUBLIC_DIR / "book" / "index.html")
+            _serve_file(self, WEB_DIR / "client" / "index.html")
             return
         if path.startswith("/admin/"):
-            _serve_file(self, PUBLIC_DIR / "admin" / path.removeprefix("/admin/"))
+            _serve_file(self, WEB_DIR / "admin" / path.removeprefix("/admin/"))
             return
         if path.startswith("/book/"):
-            _serve_file(self, PUBLIC_DIR / "book" / path.removeprefix("/book/"))
+            _serve_file(self, WEB_DIR / "client" / path.removeprefix("/book/"))
             return
 
         self.send_error(404)

@@ -9,7 +9,7 @@
     "api/**/*.py": {
       "memory": 1024,
       "maxDuration": 60,
-      "includeFiles": "{public/**,data/galaxy.db,工位台账_最终版.csv}"
+      "includeFiles": "{web/**,data/galaxy.db,工位台账_最终版.csv}"
     }
   }
 }
