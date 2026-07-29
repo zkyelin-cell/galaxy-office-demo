@@ -15,6 +15,7 @@ from storage import connect, init_schema, seed_if_empty
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 PORT = int(os.environ.get("PORT", "8000"))
+HOST = os.environ.get("HOST", "0.0.0.0")
 
 
 def serve_file(handler: GalaxyAPIHandler, path: Path) -> None:
@@ -55,10 +56,10 @@ class GalaxyHandler(GalaxyAPIHandler):
 def main() -> None:
     init_schema(connect())
     seed_if_empty(connect())
-    server = ThreadingHTTPServer(("127.0.0.1", PORT), GalaxyHandler)
-    print(f"Galaxy Tower demo running at http://127.0.0.1:{PORT}")
-    print(f"Admin: http://127.0.0.1:{PORT}/")
-    print(f"Client booking: http://127.0.0.1:{PORT}/book")
+    server = ThreadingHTTPServer((HOST, PORT), GalaxyHandler)
+    print(f"Galaxy Tower demo running at http://{HOST}:{PORT}")
+    print(f"Admin: http://{HOST}:{PORT}/")
+    print(f"Client booking: http://{HOST}:{PORT}/book")
     server.serve_forever()
 
 

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import shutil
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -23,25 +21,12 @@ from models import (
 from ledger_loader import build_ledger_dataset, compute_customer_metrics
 
 BASE_DIR = Path(__file__).resolve().parent
-
-
-def _is_vercel_runtime() -> bool:
-    """True only inside a live serverless invocation, not during Vercel build."""
-    return bool(os.environ.get("VERCEL") and os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+DB_PATH = BASE_DIR / "data" / "galaxy.db"
 
 
 def get_db_path() -> Path:
-    """Local dev uses data/galaxy.db; Vercel runtime copies bundled DB to /tmp."""
-    if _is_vercel_runtime():
-        tmp_db = Path("/tmp/galaxy.db")
-        if not tmp_db.exists():
-            bundled = BASE_DIR / "data" / "galaxy.db"
-            if bundled.exists():
-                shutil.copy2(bundled, tmp_db)
-        return tmp_db
-    db_path = BASE_DIR / "data" / "galaxy.db"
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    return db_path
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    return DB_PATH
 
 
 def connect() -> sqlite3.Connection:
