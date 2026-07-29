@@ -3,24 +3,13 @@
 from __future__ import annotations
 
 from io import BytesIO
-from pathlib import Path
 
 from flask import Flask, Request, Response, redirect, request, send_from_directory
 
 from galaxy_api import GalaxyAPIHandler
+from web_routes import page_dir
 
 app = Flask(__name__)
-BASE_DIR = Path(__file__).resolve().parent
-
-
-def _page_dir(name: str) -> Path:
-    """Prefer build output in public/, fall back to committed web/ sources."""
-    public_dir = BASE_DIR / "public" / name
-    if public_dir.is_dir():
-        return public_dir
-    if name == "book":
-        return BASE_DIR / "web" / "client"
-    return BASE_DIR / "web" / name
 
 
 class _HandlerBridge(GalaxyAPIHandler):
@@ -73,24 +62,16 @@ def root() -> Response:
 
 @app.get("/admin")
 @app.get("/admin/")
-def admin_index() -> Response:
-    return send_from_directory(_page_dir("admin"), "index.html")
-
-
 @app.get("/admin/<path:filename>")
-def admin_files(filename: str) -> Response:
-    return send_from_directory(_page_dir("admin"), filename)
+def admin_pages(filename: str = "index.html") -> Response:
+    return send_from_directory(page_dir("admin"), filename)
 
 
 @app.get("/book")
 @app.get("/book/")
-def book_index() -> Response:
-    return send_from_directory(_page_dir("book"), "index.html")
-
-
 @app.get("/book/<path:filename>")
-def book_files(filename: str) -> Response:
-    return send_from_directory(_page_dir("book"), filename)
+def book_pages(filename: str = "index.html") -> Response:
+    return send_from_directory(page_dir("book"), filename)
 
 
 @app.route("/api", methods=["GET", "POST"])
